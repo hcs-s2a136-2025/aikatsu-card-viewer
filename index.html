@@ -47,6 +47,49 @@ main{padding:14px 16px 60px}
 #sentinel{height:1px}
 footer{padding:0 16px 24px;color:var(--sub);font-size:12px;text-align:center}
 footer a{color:inherit}
+/* 持ってる / 欲しい */
+.own{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px;align-items:center}
+.own .oc{display:flex;width:100%;align-items:center;gap:4px}
+.own .n{flex:1;text-align:center;font-size:12px;color:var(--sub)}
+.card.has .own .n{color:#2e8b57;font-weight:700}
+.own button{padding:2px 9px;font-size:12px;line-height:1.5}
+.own button.w{width:100%}
+.own button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.own button:disabled{opacity:.35;cursor:default}
+.card.has{box-shadow:0 0 0 2px #59c18c}
+.own.big{padding:0;margin:10px 0}
+.own.big button{font-size:14px;padding:5px 14px}
+#mystat{color:var(--sub);font-size:12px;white-space:nowrap}
+#pdfdlg{width:min(560px,94vw)}
+.dlg2{padding:18px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+.dlg2 h2{margin:0;font-size:18px}
+.dlg2 label.r{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.dlg2 label.r .c{margin-left:auto;color:var(--sub);font-size:12px}
+.dlg2 input[type=text]{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+.dlg2 .hint{margin:0;color:var(--sub);font-size:12.5px}
+.dlg2 .row{display:flex;gap:8px;flex-wrap:wrap}
+.dlg2 button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:7px 16px}
+#print{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body>*:not(#print){display:none!important}
+  body{background:#fff!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print{display:block;background:#fff;color:#000;font:10.5px/1.4 "Yu Gothic","Meiryo",sans-serif}
+  #print h1{font-size:18px;margin:0 0 2px}
+  #print .pm{color:#555;margin:0 0 8px}
+  #print h2{font-size:14px;margin:14px 0 4px;border-bottom:2px solid #e0457b;padding-bottom:2px;break-after:avoid}
+  #print h2 small{font-weight:400;margin-left:8px;color:#555}
+  #print h3{font-size:11px;margin:8px 0 4px;color:#555;break-after:avoid}
+  #print .g{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm}
+  #print figure{margin:0;break-inside:avoid}
+  #print img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#f2f2f2;display:block}
+  #print figcaption{font-size:9px;line-height:1.3;word-break:break-all}
+  #print figcaption em{font-style:normal;color:#e0457b;font-weight:700;white-space:nowrap}
+  #print table{width:100%;border-collapse:collapse}
+  #print td{border-bottom:1px solid #ddd;padding:2px 4px}
+  #print .e{color:#777}
+}
 dialog{border:none;border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(860px,94vw);max-height:92vh}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 .dlg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;padding:16px;overflow:auto;max-height:92vh}
@@ -67,6 +110,8 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     <h1>アイカツ カード横断ビューア</h1>
     <input id="q" type="search" placeholder="カード名・番号・ブランド・効果などで検索">
     <span id="count"></span>
+    <span id="mystat"></span>
+    <button id="pdfbtn" title="持ってる・欲しいカードの一覧をPDFにする">リスト・PDF</button>
   </div>
   <div class="chips" id="series"></div>
   <div class="filters">
@@ -77,6 +122,14 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     <select id="f-chara"><option value="">キャラ: すべて</option></select>
     <select id="f-brand"><option value="">ブランド: すべて</option></select>
     <select id="f-rarity"><option value="">レアリティ: すべて</option></select>
+    <select id="f-own">
+      <option value="">持ってる/欲しい: すべて</option>
+      <option value="have">持ってる</option>
+      <option value="none">持ってない</option>
+      <option value="want">欲しい</option>
+      <option value="wantnone">欲しいのに持ってない</option>
+      <option value="spare">被り（2枚以上）</option>
+    </select>
     <select id="sort">
       <option value="src">並び: 取得順</option>
       <option value="no">番号順</option>
@@ -100,6 +153,34 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
 
 <dialog id="dlg"></dialog>
 
+<dialog id="pdfdlg">
+  <div class="dlg2">
+    <h2>リスト・PDF</h2>
+    <label>名前（PDFの見出しに入るよ。空でもOK）<input type="text" id="p-name" maxlength="40" placeholder="例: りこ"></label>
+    <div>
+      <label class="r"><input type="radio" name="pmode" value="have" checked> 持ってるカード <span class="c" data-m="have"></span></label>
+      <label class="r"><input type="radio" name="pmode" value="want"> 欲しいカード <span class="c" data-m="want"></span></label>
+      <label class="r"><input type="radio" name="pmode" value="spare"> 被りカード（譲れる） <span class="c" data-m="spare"></span></label>
+      <label class="r"><input type="radio" name="pmode" value="trade"> 交換リスト（譲れるカード ＋ 欲しいカード） <span class="c" data-m="trade"></span></label>
+      <label class="r"><input type="radio" name="pmode" value="view"> いま画面に出ている一覧 <span class="c" data-m="view"></span></label>
+    </div>
+    <label class="r"><input type="checkbox" id="p-img" checked> カード画像を入れる（外すと、小さな一覧表になるよ）</label>
+    <div class="row">
+      <button class="go" id="p-go">PDFにする</button>
+      <button id="p-close">閉じる</button>
+    </div>
+    <p class="hint">「PDFにする」を押すと印刷の画面が開くよ。送信先（プリンター）を「PDFに保存」にして保存してね。</p>
+    <hr style="width:100%;border:0;border-top:1px solid var(--line)">
+    <p class="hint">持ってる／欲しいの記録は、このブラウザの中だけに保存されてるよ（サーバーには送ってない）。ブラウザのデータを消したり、別の端末で使うときのために、ファイルに保存・読み込みもできるよ。</p>
+    <div class="row">
+      <button id="p-save">記録をファイルに保存</button>
+      <button id="p-load">ファイルから読み込む</button>
+      <input type="file" id="p-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</dialog>
+<div id="print"></div>
+
 <script src="cards.js"></script>
 <script src="charas.js"></script>
 <script>
@@ -107,7 +188,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
   const $=s=>document.querySelector(s);
   const cards=(window.CARDS||[]).map((c,i)=>Object.assign({_i:i,appealN:parseInt(String(c.appeal||'').replace(/[^\d]/g,''),10)||0},c));
   const grid=$('#grid'), empty=$('#empty');
-  const state={series:new Set(),set:'',type:'',category:'',zodiac:'',chara:'',brand:'',rarity:'',sort:'src',q:''};
+  const state={series:new Set(),set:'',type:'',category:'',zodiac:'',chara:'',brand:'',rarity:'',own:'',sort:'src',q:''};
   const ZODIACS=['おひつじ座','おうし座','ふたご座','かに座','しし座','おとめ座','てんびん座','さそり座','いて座','やぎ座','みずがめ座','うお座'];
   const CHARAS=window.CHARA_BRANDS||{}; // charas.js（キャラ → ブランドの対応表）
   let list=[], shown=0;
@@ -160,14 +241,14 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
   }
   refreshSets();
 
-  [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-zodiac','zodiac'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity'],['#sort','sort']].forEach(([s,k])=>{
+  [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-zodiac','zodiac'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity'],['#f-own','own'],['#sort','sort']].forEach(([s,k])=>{
     $(s).onchange=e=>{state[k]=e.target.value;apply()};
   });
   let tm;$('#q').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();apply()},150)};
   $('#size').oninput=e=>document.documentElement.style.setProperty('--w',e.target.value+'px');
   $('#reset').onclick=()=>{
-    Object.assign(state,{set:'',type:'',category:'',zodiac:'',chara:'',brand:'',rarity:'',sort:'src',q:''});state.series.clear();
-    $('#q').value='';['#f-set','#f-type','#f-category','#f-zodiac','#f-chara','#f-brand','#f-rarity'].forEach(s=>$(s).value='');$('#sort').value='src';
+    Object.assign(state,{set:'',type:'',category:'',zodiac:'',chara:'',brand:'',rarity:'',own:'',sort:'src',q:''});state.series.clear();
+    $('#q').value='';['#f-set','#f-type','#f-category','#f-zodiac','#f-chara','#f-brand','#f-rarity','#f-own'].forEach(s=>$(s).value='');$('#sort').value='src';
     refreshSets();apply();
   };
 
@@ -179,6 +260,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     const charaBrands=state.chara?new Set(CHARAS[state.chara]||[]):null;
     list=cards.filter(c=>
       (!charaBrands||charaBrands.has(c.brand))&&
+      ownOk(c)&&
       (!state.series.size||state.series.has(c.series))&&
       (!state.set||c.set===state.set)&&
       (!state.type||c.type===state.type)&&
@@ -209,14 +291,15 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
 
   function tile(c,idx){
     const el=document.createElement('div');
-    el.className='card'+(c.type?' t-'+c.type:'');
-    el.innerHTML='<div class="thumb"></div><div class="meta"><div class="ser">'+esc(c.series.replace(/（.*$/,''))+'</div><div class="no">'+esc(c.no)+'</div><div class="nm">'+esc(c.name)+'</div></div>';
+    el.className=cls(c);
+    el.innerHTML='<div class="thumb"></div><div class="meta"><div class="ser">'+esc(c.series.replace(/（.*$/,''))+'</div><div class="no">'+esc(c.no)+'</div><div class="nm">'+esc(c.name)+'</div></div><div class="own">'+ownBar(c)+'</div>';
     const th=el.firstChild;
     if(c.img){
       const im=new Image();im.loading='lazy';im.referrerPolicy='no-referrer';im.alt=c.no;im.src=c.img;
       im.onerror=()=>{th.innerHTML='<div class="ng">画像を読み込めません<br>'+esc(c.no)+'</div>'};
       th.appendChild(im);
     }else th.innerHTML='<div class="ng">画像なし</div>';
+    el.querySelector('.own').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||b.disabled)return;act(c,b.dataset.a);paint(el,c)};
     el.onclick=()=>open(idx);
     return el;
   }
@@ -230,17 +313,111 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     cur=i;const c=list[i];
     const imgs=[c.img,c.img2].filter(Boolean).map(u=>'<img src="'+esc(u)+'" referrerpolicy="no-referrer" alt="">').join('');
     const rows=ROWS.filter(([k])=>c[k]).map(([k,l])=>'<tr><th>'+l+'</th><td>'+esc(c[k])+'</td></tr>').join('');
-    dlg.innerHTML='<div class="dlg"><div class="imgs">'+imgs+'</div><div><h2>'+esc(c.name||c.no)+'</h2><table class="info">'+rows+'</table><div class="acts">'
+    dlg.innerHTML='<div class="dlg"><div class="imgs">'+imgs+'</div><div><h2>'+esc(c.name||c.no)+'</h2><table class="info">'+rows+'</table><div class="own big" id="dlgown">'+ownBar(c)+'</div><div class="acts">'
       +'<button id="prev">← 前</button><button id="next">次 →</button><button id="close">閉じる</button>'
       +(c.url?'<a class="btn" href="'+esc(c.url)+'" target="_blank" rel="noopener">元ページを開く</a>':'')
       +'</div></div></div>';
     $('#close').onclick=()=>dlg.close();
+    $('#dlgown').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;act(c,b.dataset.a);$('#dlgown').innerHTML=ownBar(c);const t=grid.children[i];if(t)paint(t,c)};
     $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
     if(!dlg.open)dlg.showModal();
   }
   function step(d){const n=cur+d;if(n>=0&&n<list.length){if(n>=shown)more();open(n)}}
   dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
   document.addEventListener('keydown',e=>{if(!dlg.open)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+
+  // ---- 持ってる / 欲しい（このブラウザの localStorage に保存。サーバーには送らない）
+  const LS='aikatsu-collection-v1';
+  let col={own:{},want:{}},canSave=true;
+  try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.own&&s.want)col=s}catch(e){canSave=false}
+  function save(){try{localStorage.setItem(LS,JSON.stringify(col))}catch(e){canSave=false}stat()}
+  const keyOf=c=>c._k||(c._k=c.series+'|'+c.no+'|'+String(c.img||'').replace(/^https?:\/\/[^/]+/,''));
+  const ownN=c=>col.own[keyOf(c)]||0, wanted=c=>!!col.want[keyOf(c)];
+  function act(c,a){
+    const k=keyOf(c);
+    if(a==='inc')col.own[k]=Math.min(99,ownN(c)+1);
+    else if(a==='dec'){const n=ownN(c)-1;if(n>0)col.own[k]=n;else delete col.own[k]}
+    else if(a==='want'){if(wanted(c))delete col.want[k];else col.want[k]=1}
+    save();
+  }
+  function ownBar(c){
+    const n=ownN(c),w=wanted(c);
+    return '<div class="oc"><button data-a="dec" title="へらす"'+(n?'':' disabled')+'>−</button><span class="n">'+(n?'持ってる ×'+n:'持ってない')+'</span><button data-a="inc" title="ふやす">＋</button></div>'
+      +'<button data-a="want" class="w'+(w?' on':'')+'">'+(w?'♥ 欲しい':'♡ 欲しい')+'</button>';
+  }
+  const cls=c=>'card'+(c.type?' t-'+c.type:'')+(ownN(c)?' has':'')+(wanted(c)?' want':'');
+  function paint(el,c){el.className=cls(c);const o=el.querySelector('.own');if(o)o.innerHTML=ownBar(c)}
+  function ownOk(c){
+    switch(state.own){
+      case 'have':return ownN(c)>0;
+      case 'none':return !ownN(c);
+      case 'want':return wanted(c);
+      case 'wantnone':return wanted(c)&&!ownN(c);
+      case 'spare':return ownN(c)>1;
+      default:return true;
+    }
+  }
+  function stat(){
+    let h=0,sp=0;for(const k in col.own){h++;if(col.own[k]>1)sp+=col.own[k]-1}
+    $('#mystat').textContent='持ってる '+h+'種 / 被り '+sp+'枚 / 欲しい '+Object.keys(col.want).length+'種'+(canSave?'':'（この環境では保存できません）');
+  }
+  stat();
+
+  // ---- リスト・PDF（印刷画面から「PDFに保存」）
+  const pdlg=$('#pdfdlg');
+  const pick=(mode,src)=>mode==='have'?src.filter(c=>ownN(c)>0):mode==='want'?src.filter(wanted):mode==='spare'?src.filter(c=>ownN(c)>1):src;
+  function sections(mode){
+    if(mode==='trade')return [['譲れるカード（被り）',pick('spare',cards),'spare'],['欲しいカード',pick('want',cards),'want']];
+    const t={have:'持ってるカード',want:'欲しいカード',spare:'被りカード（譲れる）',view:'いま表示している一覧'}[mode];
+    return [[t,pick(mode,mode==='view'?list:cards),mode]];
+  }
+  const qty=(c,kind)=>{const n=ownN(c);return kind==='spare'?'譲れる ×'+(n-1):kind==='have'?'×'+n:(kind==='view'&&n?'持ってる ×'+n:'')};
+  function sectionHTML([title,cs,kind],img){
+    let h='<h2>'+esc(title)+'<small>'+cs.length+'種</small></h2>';
+    if(!cs.length)return h+'<p class="e">該当するカードがありません。</p>';
+    const groups=[];let last=null;
+    for(const c of cs){const g=c.series+(c.set?' / '+c.set:'');if(g!==last){groups.push([g,[]]);last=g}groups[groups.length-1][1].push(c)}
+    for(const [g,arr] of groups){
+      h+='<h3>'+esc(g)+'</h3>';
+      if(img)h+='<div class="g">'+arr.map(c=>'<figure><img src="'+esc(c.img)+'" referrerpolicy="no-referrer" alt=""><figcaption><b>'+esc(c.no)+'</b> '+esc(c.name)+(qty(c,kind)?' <em>'+qty(c,kind)+'</em>':'')+'</figcaption></figure>').join('')+'</div>';
+      else h+='<table><tbody>'+arr.map(c=>'<tr><td>'+esc(c.no)+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.brand||'')+'</td><td>'+esc(qty(c,kind))+'</td></tr>').join('')+'</tbody></table>';
+    }
+    return h;
+  }
+  async function doPrint(){
+    const mode=pdlg.querySelector('input[name=pmode]:checked').value,img=$('#p-img').checked,name=$('#p-name').value.trim();
+    try{localStorage.setItem(LS+'-name',name)}catch(e){}
+    const secs=sections(mode),total=secs.reduce((n,s)=>n+s[1].length,0);
+    const title=mode==='trade'?'交換リスト':secs[0][0];
+    $('#print').innerHTML='<h1>アイカツ '+esc(title)+'</h1><p class="pm">'+(name?esc(name)+' ／ ':'')+new Date().toLocaleDateString('ja-JP')+' ／ '+total+'種</p>'+secs.map(s=>sectionHTML(s,img)).join('');
+    pdlg.close();
+    if(img)await Promise.all([...$('#print').querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,15000)})));
+    window.print();
+  }
+  window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
+  $('#pdfbtn').onclick=()=>{
+    for(const m of ['have','want','spare','view']){$('.c[data-m='+m+']').textContent=sections(m)[0][1].length+'種'}
+    const s=sections('trade');$('.c[data-m=trade]').textContent='譲れる '+s[0][1].length+' / 欲しい '+s[1][1].length;
+    try{$('#p-name').value=localStorage.getItem(LS+'-name')||''}catch(e){}
+    pdlg.showModal();
+  };
+  $('#p-go').onclick=doPrint;
+  $('#p-close').onclick=()=>pdlg.close();
+  pdlg.addEventListener('click',e=>{if(e.target===pdlg)pdlg.close()});
+  $('#p-save').onclick=()=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(col)],{type:'application/json'}));
+    a.download='aikatsu-collection.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('#p-load').onclick=()=>$('#p-file').click();
+  $('#p-file').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{
+      const s=JSON.parse(await f.text());
+      if(!s||typeof s.own!=='object'||typeof s.want!=='object')throw new Error('bad');
+      if(!confirm('いまの記録を、ファイルの内容に置き換えます。よろしいですか？'))return;
+      col={own:s.own,want:s.want};save();apply();
+    }catch(err){alert('このファイルは読み込めませんでした。')}
+  };
 
   apply();
 })();
