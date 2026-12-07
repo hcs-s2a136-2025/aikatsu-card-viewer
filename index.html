@@ -100,6 +100,7 @@ footer a{color:inherit}
   #print figcaption em{font-style:normal;color:#e0457b;font-weight:700;white-space:nowrap}
   #print table{width:100%;border-collapse:collapse}
   #print td{border-bottom:1px solid #ddd;padding:2px 4px}
+  #print .mc{display:block;font-size:8px;color:#fff;background:#666;border-radius:2px;padding:0 3px;margin-bottom:1px}
   #print .e{color:#777}
   #print .rk{display:inline-block;min-width:1.7em;text-align:center;background:#e0457b;color:#fff;border-radius:999px;padding:0 4px;margin-right:3px}
 }
@@ -457,7 +458,7 @@ header.open #filtbtn::after{content:' ▲'}
     if(!cs.length)return h+'<p class="e">該当するカードがありません。</p>';
     if(kind==='want'){ // 欲しいカードは、弾でまとめずに「欲しい順」のまま番号つきで並べる
       return h+(img
-        ?'<div class="g">'+cs.map((c,i)=>'<figure><img src="'+esc(c.img)+'" referrerpolicy="no-referrer" alt=""><figcaption><b class="rk">'+(i+1)+'</b><b>'+esc(c.no)+'</b> '+esc(c.name)+'</figcaption></figure>').join('')+'</div>'
+        ?'<div class="g">'+cs.map((c,i)=>'<figure><img src="'+esc(c.img)+'" referrerpolicy="no-referrer" alt=""><figcaption><span class="mc">'+esc(c.series.replace(/（.*$/,''))+(c.set?' / '+esc(c.set):'')+'</span><b class="rk">'+(i+1)+'</b><b>'+esc(c.no)+'</b> '+esc(c.name)+'</figcaption></figure>').join('')+'</div>'
         :'<table><tbody>'+cs.map((c,i)=>'<tr><td><b class="rk">'+(i+1)+'</b></td><td>'+esc(c.series.replace(/（.*$/,''))+' '+esc(c.no)+'</td><td>'+esc(c.name)+'</td></tr>').join('')+'</tbody></table>');
     }
     const groups=[];let last=null;
