@@ -115,6 +115,59 @@ table.info th{width:7.5em;text-align:left;color:var(--sub);font-weight:500;verti
 table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
 .dlg .acts{display:flex;gap:8px;flex-wrap:wrap}
 .dlg a.btn{display:inline-block;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);text-decoration:none}
+/* 欲しい順のドラッグ */
+.only-m{display:none}
+#w-list{position:relative}
+.grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:10px 6px;color:var(--sub);font-size:20px;line-height:1;flex:none}
+#w-list li.drag{z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.35);background:var(--panel);cursor:grabbing}
+#w-list li{user-select:none;-webkit-user-select:none}
+#filtbtn::after{content:' ▼';font-size:10px}
+header.open #filtbtn::after{content:' ▲'}
+#totop{display:none;position:fixed;right:14px;bottom:16px;z-index:6;width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--accent-ink);border:0;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+/* スマホ */
+@media(max-width:700px){
+  body{font-size:15px}
+  header{position:static;padding:10px 12px}
+  .top{gap:8px}
+  h1{font-size:16px;flex:1;white-space:normal}
+  #count{order:2;font-size:13px}
+  #q{order:3;flex:1 1 100%;font-size:16px;padding:10px 14px}
+  #mystat{order:4;flex:1 1 100%;white-space:normal}
+  #wantbtn,#pdfbtn,#filtbtn{order:5;flex:1;min-height:44px;font-size:14px}
+  .only-m{display:inline-block}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-12px;padding:2px 12px 6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:8px 12px;white-space:nowrap}
+  .filters{display:none}
+  header.open .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  select{font-size:16px;min-height:44px;width:100%}
+  #reset{min-height:44px}
+  label.size{margin-left:0;grid-column:1/-1}
+  main{padding:10px 10px 80px}
+  #grid{gap:8px}
+  .own button{min-height:36px;padding:4px 10px;font-size:13px}
+  .own .n{font-size:12.5px}
+  dialog{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0}
+  .dlg{max-height:100dvh;padding:12px}
+  .dlg2{max-height:100dvh;padding:14px}
+  .dlg .acts button,.dlg a.btn,.dlg2 .row button{min-height:44px;flex:1;text-align:center}
+  .dlg .imgs img{max-height:58dvh;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
+  .dlg .bar{position:sticky;bottom:-12px;background:var(--panel);margin:0 -12px -12px;padding:6px 12px 12px;border-top:1px solid var(--line)} /* 持ってる/欲しい と 前・次・閉じる を、画面の下に付けておく */
+  .dlg .bar .own.big{margin:0 0 6px}
+  .own.big button{min-height:44px}
+  .dlg2 input[type=text]{font-size:16px}
+  .dlg2 label.r{padding:10px}
+  #wantdlg,#pdfdlg{width:100vw}
+  #w-list .wb button{min-height:40px;min-width:38px}
+  #w-list .wb button[data-a=up],#w-list .wb button[data-a=down]{display:none}
+  footer{padding-bottom:70px}
+  #totop{display:block}
+  #totop[hidden]{display:none}
+}
+@media(max-width:480px){
+  #grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  label.size{display:none}
+}
 </style>
 </head>
 <body>
@@ -126,6 +179,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     <span id="mystat"></span>
     <button id="wantbtn" title="欲しいカードの順番を入れ替える">欲しい順</button>
     <button id="pdfbtn" title="持ってる・欲しいカードの一覧をPDFにする">リスト・PDF</button>
+    <button id="filtbtn" class="only-m" aria-expanded="false">絞り込み<span id="filtn"></span></button>
   </div>
   <div class="chips" id="series"></div>
   <div class="filters">
@@ -166,6 +220,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
   <a href="https://dcd.aikatsu.com/encore/" target="_blank" rel="noopener">データカードダス アイカツ！アンコール公式</a>
 </footer>
 
+<button id="totop" hidden aria-label="いちばん上へ">↑</button>
 <dialog id="dlg"></dialog>
 
 <dialog id="pdfdlg">
@@ -197,7 +252,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
 <dialog id="wantdlg">
   <div class="dlg2">
     <h2>欲しい順（上ほど欲しい）</h2>
-    <p class="hint">カードの「♡欲しい」を押すと、いちばん下に追加されるよ。↑↓で入れ替えて、⤒で一番上へ。ここの順番は、PDFの「欲しいカード」にもそのまま使われるよ。</p>
+    <p class="hint">カードの「♡欲しい」を押すと、いちばん下に追加されるよ。左の「⠿」をつかんで上下に動かすか、↑↓ボタンで入れ替えて、⤒で一番上へ。ここの順番は、PDFの「欲しいカード」にもそのまま使われるよ。</p>
     <ol id="w-list"></ol>
     <div class="row"><button id="w-close">閉じる</button></div>
   </div>
@@ -303,7 +358,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     $('#count').textContent=list.length.toLocaleString()+' / '+cards.length.toLocaleString()+' 枚';
     grid.innerHTML='';shown=0;empty.hidden=list.length>0;
     if(!list.length)empty.textContent='条件に合うカードがありません。';
-    more();window.scrollTo({top:0});
+    more();window.scrollTo({top:0});filtN();
   }
 
   function more(){
@@ -337,10 +392,10 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     cur=i;const c=list[i];
     const imgs=[c.img,c.img2].filter(Boolean).map(u=>'<img src="'+esc(u)+'" referrerpolicy="no-referrer" alt="">').join('');
     const rows=ROWS.filter(([k])=>c[k]).map(([k,l])=>'<tr><th>'+l+'</th><td>'+esc(c[k])+'</td></tr>').join('');
-    dlg.innerHTML='<div class="dlg"><div class="imgs">'+imgs+'</div><div><h2>'+esc(c.name||c.no)+'</h2><table class="info">'+rows+'</table><div class="own big" id="dlgown">'+ownBar(c)+'</div><div class="acts">'
+    dlg.innerHTML='<div class="dlg"><div class="imgs">'+imgs+'</div><div><h2>'+esc(c.name||c.no)+'</h2><table class="info">'+rows+'</table><div class="bar"><div class="own big" id="dlgown">'+ownBar(c)+'</div><div class="acts">'
       +'<button id="prev">← 前</button><button id="next">次 →</button><button id="close">閉じる</button>'
       +(c.url?'<a class="btn" href="'+esc(c.url)+'" target="_blank" rel="noopener">元ページを開く</a>':'')
-      +'</div></div></div>';
+      +'</div></div></div></div>';
     $('#close').onclick=()=>dlg.close();
     $('#dlgown').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;act(c,b.dataset.a);$('#dlgown').innerHTML=ownBar(c);const t=grid.children[i];if(t)paint(t,c)};
     $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
@@ -463,7 +518,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     const by=new Map(cards.map(c=>[keyOf(c),c]));
     const ks=wantKeys().filter(k=>by.has(k));
     $('#w-list').innerHTML=ks.length?ks.map((k,i)=>{const c=by.get(k);
-      return '<li data-k="'+esc(k)+'"><span class="rk">'+(i+1)+'</span><img src="'+esc(c.img)+'" referrerpolicy="no-referrer" loading="lazy" alt="">'
+      return '<li data-k="'+esc(k)+'"><span class="grip" title="つかんで動かすと並べ替え">⠿</span><span class="rk">'+(i+1)+'</span><img src="'+esc(c.img)+'" referrerpolicy="no-referrer" loading="lazy" alt="">'
         +'<div class="wi"><div class="no">'+esc(c.series.replace(/（.*$/,''))+' '+esc(c.no)+'</div><div class="nm">'+esc(c.name||c.no)+'</div></div>'
         +'<div class="wb"><button data-a="top" title="一番上へ"'+(i?'':' disabled')+'>⤒</button><button data-a="up" title="ひとつ上へ"'+(i?'':' disabled')+'>↑</button>'
         +'<button data-a="down" title="ひとつ下へ"'+(i<ks.length-1?'':' disabled')+'>↓</button><button data-a="del" title="欲しいから外す">✕</button></div></li>';
@@ -487,8 +542,61 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     if(state.sort==='want'||state.own==='want'||state.own==='wantnone')apply();
     else[...grid.children].forEach((el,i)=>list[i]&&paint(el,list[i]));
   });
+  // ドラッグで並べ替え（マウスも指も Pointer Events で同じ動き）。⠿ をつかんで上下に動かす
+  let drag=null;
+  function dragTick(){ // 1コマごと: 端に近づいたら自動スクロール
+    if(!drag)return;
+    const br=drag.box.getBoundingClientRect();
+    if(drag.y<br.top+60)drag.box.scrollTop-=12;else if(drag.y>br.bottom-60)drag.box.scrollTop+=12;
+    dragUpdate();
+    drag.raf=requestAnimationFrame(dragTick);
+  }
+  function dragUpdate(){ // 指を動かすたびに: つかんでいる行の位置と並びを更新
+    if(!drag)return;
+    const {li,list}=drag;
+    const lr=list.getBoundingClientRect(),cy=drag.y-drag.grab+li.offsetHeight/2;
+    let ref=null;
+    for(const o of list.children){if(o!==li&&lr.top+o.offsetTop+o.offsetHeight/2>cy){ref=o;break}}
+    if(ref!==li.nextElementSibling)list.insertBefore(li,ref);
+    li.style.transform='translateY('+(drag.y-drag.grab-(lr.top+li.offsetTop))+'px)';
+    [...list.children].forEach((o,i)=>{const rk=o.querySelector('.rk');if(rk)rk.textContent=i+1});
+  }
+  function endDrag(e){
+    if(!drag||e.pointerId!==drag.pid)return;
+    cancelAnimationFrame(drag.raf);
+    const {li,list}=drag;drag=null;li.classList.remove('drag');li.style.transform='';
+    const shown=[...list.querySelectorAll('li[data-k]')].map(x=>x.dataset.k);
+    const stale=wantKeys().filter(k=>!shown.includes(k));
+    shown.concat(stale).forEach((k,i)=>col.want[k]=i+1);save();renderWant();
+  }
+  $('#w-list').addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.grip');if(!g||drag)return;
+    const li=g.closest('li'),list=$('#w-list');
+    e.preventDefault();
+    drag={li,list,pid:e.pointerId,grab:e.clientY-li.getBoundingClientRect().top,y:e.clientY,box:wdlg.querySelector('.dlg2')};
+    try{list.setPointerCapture(e.pointerId)}catch(err){} // 並べ替え中に li を動かしても、指を追えるように一覧自体でつかむ
+    li.classList.add('drag');
+    drag.raf=requestAnimationFrame(dragTick);
+  });
+  $('#w-list').addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.pid){drag.y=e.clientY;dragUpdate()}});
+  $('#w-list').addEventListener('pointerup',endDrag);
+  $('#w-list').addEventListener('pointercancel',endDrag);
+
   // 「欲しい」で絞り込んだら、自動で欲しい順に並べる
   $('#f-own').addEventListener('change',e=>{if(e.target.value==='want'&&state.sort==='src'){state.sort='want';$('#sort').value='want';apply()}});
+
+  // ---- スマホ向け: 絞り込みの開閉、上へ戻るボタン、詳細のスワイプ（左右で前後のカード）
+  function filtN(){
+    const n=['set','type','category','zodiac','chara','brand','rarity','own'].filter(k=>state[k]).length+(state.sort!=='src'?1:0);
+    $('#filtn').textContent=n?'（'+n+'）':'';
+  }
+  $('#filtbtn').onclick=()=>{const o=document.querySelector('header').classList.toggle('open');$('#filtbtn').setAttribute('aria-expanded',o)};
+  const tt=$('#totop');
+  tt.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+  window.addEventListener('scroll',()=>{tt.hidden=window.scrollY<700},{passive:true});
+  let sx=0,sy=0;
+  dlg.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  dlg.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6)step(dx<0?1:-1)},{passive:true});
 
   apply();
 })();
