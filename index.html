@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- URLを知っている人だけで使う。検索結果に載せない -->
+<title>アイカツ カード横断ビューア</title>
+<style>
+:root{
+  --bg:#fbf7fb; --panel:#fff; --ink:#2b2433; --sub:#7b7088; --line:#e7dfee;
+  --accent:#e0457b; --accent-ink:#fff; --chip:#f4eef8;
+  --cute:#ff6fa5; --cool:#4a9de8; --sexy:#a45be0; --pop:#f2a516;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#17131c; --panel:#211b29; --ink:#f1ecf6; --sub:#a89cb5; --line:#362d41; --chip:#2b2335;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:17px;margin:0;white-space:nowrap}
+#q{flex:1;min-width:180px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:14px}
+#count{color:var(--sub);white-space:nowrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:3px 10px;cursor:pointer;user-select:none}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip small{opacity:.75;margin-left:4px}
+label.size{display:flex;gap:6px;align-items:center;color:var(--sub);margin-left:auto}
+main{padding:14px 16px 60px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,150px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;border-top:3px solid var(--line)}
+.card:hover{border-color:var(--accent)}
+.card.t-キュート{border-top-color:var(--cute)} .card.t-クール{border-top-color:var(--cool)}
+.card.t-セクシー{border-top-color:var(--sexy)} .card.t-ポップ{border-top-color:var(--pop)}
+.thumb{aspect-ratio:3/4;background:var(--chip);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.thumb .ng{color:var(--sub);font-size:12px;padding:8px;text-align:center}
+.meta{padding:6px 8px 8px;min-height:3.4em}
+.no{font-size:11px;color:var(--sub)} .nm{font-weight:600;font-size:12.5px;line-height:1.35;word-break:break-all}
+.ser{font-size:10.5px;color:var(--accent)}
+#empty{padding:40px 10px;text-align:center;color:var(--sub);line-height:1.9}
+#empty code{background:var(--chip);padding:2px 6px;border-radius:6px}
+#sentinel{height:1px}
+footer{padding:0 16px 24px;color:var(--sub);font-size:12px;text-align:center}
+footer a{color:inherit}
+dialog{border:none;border-radius:14px;padding:0;background:var(--panel);color:var(--ink);width:min(860px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;padding:16px;overflow:auto;max-height:92vh}
+@media(max-width:640px){.dlg{grid-template-columns:1fr}}
+.dlg .imgs{display:flex;flex-direction:column;gap:8px}
+.dlg img{width:100%;border-radius:8px;background:var(--chip)}
+.dlg h2{margin:0 0 2px;font-size:18px}
+table.info{border-collapse:collapse;width:100%;margin:10px 0}
+table.info th{width:7.5em;text-align:left;color:var(--sub);font-weight:500;vertical-align:top;padding:4px 8px 4px 0}
+table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
+.dlg .acts{display:flex;gap:8px;flex-wrap:wrap}
+.dlg a.btn{display:inline-block;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>アイカツ カード横断ビューア</h1>
+    <input id="q" type="search" placeholder="カード名・番号・ブランド・効果などで検索">
+    <span id="count"></span>
+  </div>
+  <div class="chips" id="series"></div>
+  <div class="filters">
+    <select id="f-set"><option value="">弾: すべて</option></select>
+    <select id="f-type"><option value="">タイプ: すべて</option></select>
+    <select id="f-category"><option value="">カテゴリー: すべて</option></select>
+    <select id="f-chara"><option value="">キャラ: すべて</option></select>
+    <select id="f-brand"><option value="">ブランド: すべて</option></select>
+    <select id="f-rarity"><option value="">レアリティ: すべて</option></select>
+    <select id="sort">
+      <option value="src">並び: 取得順</option>
+      <option value="no">番号順</option>
+      <option value="name">カード名順</option>
+      <option value="appeal">アピールP 高い順</option>
+    </select>
+    <button id="reset">リセット</button>
+    <label class="size">大きさ <input id="size" type="range" min="100" max="260" value="150"></label>
+  </div>
+</header>
+<main>
+  <div id="grid"></div>
+  <div id="empty" hidden></div>
+  <div id="sentinel"></div>
+</main>
+<footer>
+  非公式のファンツールです。カード画像・データは各公式カードリストのものを表示しています（権利は各権利者に帰属します）。
+  詳しくは <a href="https://card.aikatsu.net/" target="_blank" rel="noopener">アイカツ！ カードリスト公式</a> /
+  <a href="https://dcd.aikatsu.com/encore/" target="_blank" rel="noopener">データカードダス アイカツ！アンコール公式</a>
+</footer>
+
+<dialog id="dlg"></dialog>
+
+<script src="cards.js"></script>
+<script src="charas.js"></script>
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const cards=(window.CARDS||[]).map((c,i)=>Object.assign({_i:i,appealN:parseInt(String(c.appeal||'').replace(/[^\d]/g,''),10)||0},c));
+  const grid=$('#grid'), empty=$('#empty');
+  const state={series:new Set(),set:'',type:'',category:'',chara:'',brand:'',rarity:'',sort:'src',q:''};
+  const CHARAS=window.CHARA_BRANDS||{}; // charas.js（キャラ → ブランドの対応表）
+  let list=[], shown=0;
+  const BATCH=120;
+
+  if(!cards.length){
+    empty.hidden=false;
+    empty.innerHTML='cards.js が見つからないか空です。<br>プロジェクト直下で <code>mvn -q compile exec:java</code> を実行して <code>viewer/cards.js</code> を作ってから、このファイルを開き直してください。';
+    $('#count').textContent='0 枚';
+    return;
+  }
+  if(window.CARDS_GENERATED) document.title+=' ('+window.CARDS_GENERATED.slice(0,10)+' 取得)';
+
+  const uniq=(key,pred)=>[...new Set(cards.filter(pred||(()=>true)).map(c=>c[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+  const seriesNames=[...new Set(cards.map(c=>c.series))];
+
+  // シリーズのチップ
+  const chipBox=$('#series');
+  seriesNames.forEach(name=>{
+    const n=cards.filter(c=>c.series===name).length;
+    const el=document.createElement('span');
+    el.className='chip';el.dataset.name=name;
+    el.innerHTML=esc(name)+'<small>'+n+'</small>';
+    el.onclick=()=>{state.series.has(name)?state.series.delete(name):state.series.add(name);refreshSets();apply()};
+    chipBox.appendChild(el);
+  });
+
+  function fill(sel,values,label){
+    const s=$(sel);const cur=s.value;
+    s.innerHTML='<option value="">'+label+': すべて</option>'+values.map(v=>'<option>'+esc(v)+'</option>').join('');
+    s.value=values.includes(cur)?cur:'';
+    s.disabled=!values.length; // プラネットのカテゴリ/ブランドなど、候補が無いときはグレーアウト
+  }
+  // シリーズを選んだら、弾・タイプなどの候補もそのシリーズにあるものだけにする
+  function refreshSets(){
+    const pred=state.series.size?(c=>state.series.has(c.series)):null;
+    const pool=pred?cards.filter(pred):cards;
+    fill('#f-set',[...new Set(pool.map(c=>c.set).filter(Boolean))],'弾');
+    fill('#f-type',uniq('type',pred),'タイプ');
+    fill('#f-category',uniq('category',pred),'カテゴリー');
+    const brands=uniq('brand',pred);
+    fill('#f-brand',brands,'ブランド');
+    // キャラは、そのキャラのブランドが今のシリーズに1枚でもあるものだけ出す（並びは charas.js の順）
+    fill('#f-chara',Object.keys(CHARAS).filter(k=>CHARAS[k].some(b=>brands.includes(b))),'キャラ');
+    fill('#f-rarity',uniq('rarity',pred),'レアリティ');
+    // 候補から消えた値で絞り込んだままにならないように
+    [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity']].forEach(([s,k])=>state[k]=$(s).value);
+  }
+  refreshSets();
+
+  [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity'],['#sort','sort']].forEach(([s,k])=>{
+    $(s).onchange=e=>{state[k]=e.target.value;apply()};
+  });
+  let tm;$('#q').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();apply()},150)};
+  $('#size').oninput=e=>document.documentElement.style.setProperty('--w',e.target.value+'px');
+  $('#reset').onclick=()=>{
+    Object.assign(state,{set:'',type:'',category:'',chara:'',brand:'',rarity:'',sort:'src',q:''});state.series.clear();
+    $('#q').value='';['#f-set','#f-type','#f-category','#f-chara','#f-brand','#f-rarity'].forEach(s=>$(s).value='');$('#sort').value='src';
+    refreshSets();apply();
+  };
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  const hay=c=>(c._h||(c._h=[c.series,c.set,c.no,c.name,c.type,c.category,c.brand,c.rarity,c.extra].join(' ').toLowerCase()));
+
+  function apply(){
+    const words=state.q.split(/\s+/).filter(Boolean);
+    const charaBrands=state.chara?new Set(CHARAS[state.chara]||[]):null;
+    list=cards.filter(c=>
+      (!charaBrands||charaBrands.has(c.brand))&&
+      (!state.series.size||state.series.has(c.series))&&
+      (!state.set||c.set===state.set)&&
+      (!state.type||c.type===state.type)&&
+      (!state.category||c.category===state.category)&&
+      (!state.brand||c.brand===state.brand)&&
+      (!state.rarity||c.rarity===state.rarity)&&
+      words.every(w=>hay(c).includes(w)));
+    const cmp={
+      no:(a,b)=>(a.no||'').localeCompare(b.no||'','ja',{numeric:true}),
+      name:(a,b)=>(a.name||'').localeCompare(b.name||'','ja'),
+      appeal:(a,b)=>b.appealN-a.appealN
+    }[state.sort];
+    if(cmp)list.sort(cmp);
+    chipBox.querySelectorAll('.chip').forEach(el=>el.classList.toggle('on',state.series.has(el.dataset.name)));
+    $('#count').textContent=list.length.toLocaleString()+' / '+cards.length.toLocaleString()+' 枚';
+    grid.innerHTML='';shown=0;empty.hidden=list.length>0;
+    if(!list.length)empty.textContent='条件に合うカードがありません。';
+    more();window.scrollTo({top:0});
+  }
+
+  function more(){
+    const end=Math.min(shown+BATCH,list.length);
+    const frag=document.createDocumentFragment();
+    for(let i=shown;i<end;i++)frag.appendChild(tile(list[i],i));
+    grid.appendChild(frag);shown=end;
+  }
+
+  function tile(c,idx){
+    const el=document.createElement('div');
+    el.className='card'+(c.type?' t-'+c.type:'');
+    el.innerHTML='<div class="thumb"></div><div class="meta"><div class="ser">'+esc(c.series.replace(/（.*$/,''))+'</div><div class="no">'+esc(c.no)+'</div><div class="nm">'+esc(c.name)+'</div></div>';
+    const th=el.firstChild;
+    if(c.img){
+      const im=new Image();im.loading='lazy';im.referrerPolicy='no-referrer';im.alt=c.no;im.src=c.img;
+      im.onerror=()=>{th.innerHTML='<div class="ng">画像を読み込めません<br>'+esc(c.no)+'</div>'};
+      th.appendChild(im);
+    }else th.innerHTML='<div class="ng">画像なし</div>';
+    el.onclick=()=>open(idx);
+    return el;
+  }
+
+  new IntersectionObserver(es=>{if(es[0].isIntersecting&&shown<list.length)more()},{rootMargin:'600px'}).observe($('#sentinel'));
+
+  // 詳細ダイアログ
+  const dlg=$('#dlg');let cur=-1;
+  const ROWS=[['series','シリーズ'],['set','弾'],['no','カード番号'],['type','タイプ'],['category','カテゴリー'],['brand','ブランド'],['rarity','レアリティ'],['appeal','アピールP'],['extra','その他']];
+  function open(i){
+    cur=i;const c=list[i];
+    const imgs=[c.img,c.img2].filter(Boolean).map(u=>'<img src="'+esc(u)+'" referrerpolicy="no-referrer" alt="">').join('');
+    const rows=ROWS.filter(([k])=>c[k]).map(([k,l])=>'<tr><th>'+l+'</th><td>'+esc(c[k])+'</td></tr>').join('');
+    dlg.innerHTML='<div class="dlg"><div class="imgs">'+imgs+'</div><div><h2>'+esc(c.name||c.no)+'</h2><table class="info">'+rows+'</table><div class="acts">'
+      +'<button id="prev">← 前</button><button id="next">次 →</button><button id="close">閉じる</button>'
+      +(c.url?'<a class="btn" href="'+esc(c.url)+'" target="_blank" rel="noopener">元ページを開く</a>':'')
+      +'</div></div></div>';
+    $('#close').onclick=()=>dlg.close();
+    $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+    if(!dlg.open)dlg.showModal();
+  }
+  function step(d){const n=cur+d;if(n>=0&&n<list.length){if(n>=shown)more();open(n)}}
+  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+  document.addEventListener('keydown',e=>{if(!dlg.open)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+
+  apply();
+})();
+</script>
+</body>
+</html>
