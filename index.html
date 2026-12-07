@@ -73,6 +73,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     <select id="f-set"><option value="">弾: すべて</option></select>
     <select id="f-type"><option value="">タイプ: すべて</option></select>
     <select id="f-category"><option value="">カテゴリー: すべて</option></select>
+    <select id="f-zodiac"><option value="">星座ドレス: すべて</option></select>
     <select id="f-chara"><option value="">キャラ: すべて</option></select>
     <select id="f-brand"><option value="">ブランド: すべて</option></select>
     <select id="f-rarity"><option value="">レアリティ: すべて</option></select>
@@ -106,7 +107,8 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
   const $=s=>document.querySelector(s);
   const cards=(window.CARDS||[]).map((c,i)=>Object.assign({_i:i,appealN:parseInt(String(c.appeal||'').replace(/[^\d]/g,''),10)||0},c));
   const grid=$('#grid'), empty=$('#empty');
-  const state={series:new Set(),set:'',type:'',category:'',chara:'',brand:'',rarity:'',sort:'src',q:''};
+  const state={series:new Set(),set:'',type:'',category:'',zodiac:'',chara:'',brand:'',rarity:'',sort:'src',q:''};
+  const ZODIACS=['おひつじ座','おうし座','ふたご座','かに座','しし座','おとめ座','てんびん座','さそり座','いて座','やぎ座','みずがめ座','うお座'];
   const CHARAS=window.CHARA_BRANDS||{}; // charas.js（キャラ → ブランドの対応表）
   let list=[], shown=0;
   const BATCH=120;
@@ -146,29 +148,31 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
     fill('#f-set',[...new Set(pool.map(c=>c.set).filter(Boolean))],'弾');
     fill('#f-type',uniq('type',pred),'タイプ');
     fill('#f-category',uniq('category',pred),'カテゴリー');
+    const zs=new Set(pool.map(c=>c.zodiac));
+    fill('#f-zodiac',ZODIACS.filter(z=>zs.has(z)),'星座ドレス'); // 誕生日の順
     const brands=uniq('brand',pred);
     fill('#f-brand',brands,'ブランド');
     // キャラは、そのキャラのブランドが今のシリーズに1枚でもあるものだけ出す（並びは charas.js の順）
     fill('#f-chara',Object.keys(CHARAS).filter(k=>CHARAS[k].some(b=>brands.includes(b))),'キャラ');
     fill('#f-rarity',uniq('rarity',pred),'レアリティ');
     // 候補から消えた値で絞り込んだままにならないように
-    [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity']].forEach(([s,k])=>state[k]=$(s).value);
+    [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-zodiac','zodiac'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity']].forEach(([s,k])=>state[k]=$(s).value);
   }
   refreshSets();
 
-  [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity'],['#sort','sort']].forEach(([s,k])=>{
+  [['#f-set','set'],['#f-type','type'],['#f-category','category'],['#f-zodiac','zodiac'],['#f-chara','chara'],['#f-brand','brand'],['#f-rarity','rarity'],['#sort','sort']].forEach(([s,k])=>{
     $(s).onchange=e=>{state[k]=e.target.value;apply()};
   });
   let tm;$('#q').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();apply()},150)};
   $('#size').oninput=e=>document.documentElement.style.setProperty('--w',e.target.value+'px');
   $('#reset').onclick=()=>{
-    Object.assign(state,{set:'',type:'',category:'',chara:'',brand:'',rarity:'',sort:'src',q:''});state.series.clear();
-    $('#q').value='';['#f-set','#f-type','#f-category','#f-chara','#f-brand','#f-rarity'].forEach(s=>$(s).value='');$('#sort').value='src';
+    Object.assign(state,{set:'',type:'',category:'',zodiac:'',chara:'',brand:'',rarity:'',sort:'src',q:''});state.series.clear();
+    $('#q').value='';['#f-set','#f-type','#f-category','#f-zodiac','#f-chara','#f-brand','#f-rarity'].forEach(s=>$(s).value='');$('#sort').value='src';
     refreshSets();apply();
   };
 
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-  const hay=c=>(c._h||(c._h=[c.series,c.set,c.no,c.name,c.type,c.category,c.brand,c.rarity,c.extra].join(' ').toLowerCase()));
+  const hay=c=>(c._h||(c._h=[c.series,c.set,c.no,c.name,c.type,c.category,c.zodiac,c.brand,c.rarity,c.extra].join(' ').toLowerCase()));
 
   function apply(){
     const words=state.q.split(/\s+/).filter(Boolean);
@@ -179,6 +183,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
       (!state.set||c.set===state.set)&&
       (!state.type||c.type===state.type)&&
       (!state.category||c.category===state.category)&&
+      (!state.zodiac||c.zodiac===state.zodiac)&&
       (!state.brand||c.brand===state.brand)&&
       (!state.rarity||c.rarity===state.rarity)&&
       words.every(w=>hay(c).includes(w)));
@@ -220,7 +225,7 @@ table.info td{padding:4px 0;border-bottom:1px solid var(--line)}
 
   // 詳細ダイアログ
   const dlg=$('#dlg');let cur=-1;
-  const ROWS=[['series','シリーズ'],['set','弾'],['no','カード番号'],['type','タイプ'],['category','カテゴリー'],['brand','ブランド'],['rarity','レアリティ'],['appeal','アピールP'],['extra','その他']];
+  const ROWS=[['series','シリーズ'],['set','弾'],['no','カード番号'],['type','タイプ'],['category','カテゴリー'],['zodiac','星座ドレス'],['brand','ブランド'],['rarity','レアリティ'],['appeal','アピールP'],['extra','その他']];
   function open(i){
     cur=i;const c=list[i];
     const imgs=[c.img,c.img2].filter(Boolean).map(u=>'<img src="'+esc(u)+'" referrerpolicy="no-referrer" alt="">').join('');
