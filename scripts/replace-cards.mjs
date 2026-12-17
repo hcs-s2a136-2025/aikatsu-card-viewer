@@ -7,6 +7,17 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 
+const ENC = 'アイカツ！アンコール（データカードダス）';
+const setRank=s=>s==='1弾'?1:s==='2弾'?2:3;
+function sortEncore(cards){
+  const idx=[];cards.forEach((c,i)=>{if(c.series===ENC)idx.push(i)});
+  const f=c=>(c.img||'').split('/').pop();
+  const k=c=>{const m=(c.no||'').match(/^(E[12P])-?(\d+)/)||[];return [setRank(c.set),+(m[2]||0),/_p\d/.test(f(c))?1:0]};
+  const s=idx.map(i=>cards[i]).sort((a,b)=>{const x=k(a),y=k(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});
+  const out=cards.slice();idx.forEach((i,n)=>out[i]=s[n]);return out;
+}
+
+
 const [newPath, curPath] = process.argv.slice(2);
 if (!newPath || !curPath) {
   console.error('usage: node replace-cards.mjs <new cards.js> <current cards.js>');
@@ -72,7 +83,15 @@ if (!added.length && !removed.length && !changed.length && next.length === cur.l
   process.exit(0);
 }
 
-fs.copyFileSync(newPath, curPath);
+// アンコール(DCD)は 1弾→2弾→プロモ、番号順、パラレルは通常カードの直後に並べる
+{
+  const raw = fs.readFileSync(newPath, 'utf8');
+  const sorted = sortEncore(next);
+  const gen = raw.match(/window\.CARDS_GENERATED\s*=\s*"([^"]*)"/);
+  const body = 'window.CARDS=[\n' + sorted.map((c) => JSON.stringify(c)).join(',\n') + '\n];\n' +
+    (gen ? `window.CARDS_GENERATED="${gen[1]}";\n` : '');
+  fs.writeFileSync(curPath, body);
+}
 
 const bySeries = (arr) => [...countBy(arr)].map(([s, n]) => `${s} +${n}`).join(', ');
 const lines = [`追加 ${added.length} / 削除 ${removed.length} / 変更 ${changed.length}（合計 ${cur.length} → ${next.length} 枚）`];
