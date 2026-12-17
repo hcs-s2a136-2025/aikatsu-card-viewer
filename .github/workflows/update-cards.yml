@@ -26,27 +26,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # scraper/ にスクレイパー（pom.xml）がまだ無いときは、失敗にせず何もしないで終わる。
+      - name: scraper/ があるか確認
+        id: check
+        run: |
+          if [ -f scraper/pom.xml ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::scraper/pom.xml がまだ無いので更新をスキップします（docs/auto-update.md を参照）"
+          fi
+
       - uses: actions/setup-java@v4
+        if: steps.check.outputs.ready == 'true'
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
         with:
           node-version: '20'
 
       # scraper/ にあるJavaプロジェクトを実行して、新しいデータを cards.new.js に出す。
       # （今の cards.js はまだ触らない）
       - name: スクレイパーを実行
+        if: steps.check.outputs.ready == 'true'
         working-directory: scraper
         run: mvn -q -B compile exec:java -Dexec.args="${SCRAPER_ARGS} --out ${GITHUB_WORKSPACE}/cards.new.js"
 
       # 取得に失敗して件数が大きく減っていたら、ここで止めて cards.js を守る。
       - name: 安全確認して cards.js を置き換え
+        if: steps.check.outputs.ready == 'true'
         run: node scripts/replace-cards.mjs cards.new.js cards.js
 
       - name: 変更があればコミットして push
+        if: steps.check.outputs.ready == 'true'
         run: |
           rm -f cards.new.js
           if git diff --quiet -- cards.js; then

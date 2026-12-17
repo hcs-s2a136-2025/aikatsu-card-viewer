@@ -20,6 +20,11 @@ scripts/replace-cards.mjs            取得結果の安全確認 + cards.js の�
    **Read and write permissions** にして Save。
 5. Actions タブ →「カードデータ自動更新」→ Run workflow で1回動かして、緑のチェックになるか確認する。
 
+## scraper/ がまだ無いとき
+
+`scraper/pom.xml` が無い間は、ワークフローは何もせず「スキップ」で正常終了する（失敗メールは届かない）。
+`scraper/` を入れて push すると、次の定期実行から自動更新が始まる。
+
 ## ワークフローの前提
 
 - `scraper/` で `mvn -q compile exec:java -Dexec.args="--all --out <出力先>"` が通ること。
