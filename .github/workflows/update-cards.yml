@@ -1,0 +1,60 @@
+name: カードデータ自動更新
+
+# 毎日1回、公式カードリストを取得し直して cards.js を更新する。
+# 手動で動かすときは、GitHub の Actions タブ → このワークフロー → Run workflow。
+on:
+  schedule:
+    - cron: '17 19 * * *'   # 毎日 04:17 (日本時間)。UTC の 19:17
+  workflow_dispatch:
+
+permissions:
+  contents: write           # cards.js をコミットして push するため
+
+concurrency:
+  group: update-cards
+  cancel-in-progress: false
+
+env:
+  # スクレイパーに渡すオプション。ローカルで cards.js を作っているときと同じものにする。
+  SCRAPER_ARGS: "--all"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # scraper/ にあるJavaプロジェクトを実行して、新しいデータを cards.new.js に出す。
+      # （今の cards.js はまだ触らない）
+      - name: スクレイパーを実行
+        working-directory: scraper
+        run: mvn -q -B compile exec:java -Dexec.args="${SCRAPER_ARGS} --out ${GITHUB_WORKSPACE}/cards.new.js"
+
+      # 取得に失敗して件数が大きく減っていたら、ここで止めて cards.js を守る。
+      - name: 安全確認して cards.js を置き換え
+        run: node scripts/replace-cards.mjs cards.new.js cards.js
+
+      - name: 変更があればコミットして push
+        run: |
+          rm -f cards.new.js
+          if git diff --quiet -- cards.js; then
+            echo "変更なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cards.js
+          git commit -m "カードデータを自動更新 ($(date -u +%F))" -m "$(cat update-summary.txt)"
+          git push
